@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- **Dual boot (section 20):** a new `DUAL_BOOT` setting, set to "yes" on the Z640 and P7530. When it's on, the script installs `os-prober` and sets `GRUB_DISABLE_OS_PROBER=false` so that GRUB lists Windows, and moves debian back to first place in the UEFI boot order.
 - **Flameshot (section 99):** added the full explanation of `--clipboard --accept-on-select` to the script. Flameshot is now reinstalled if section 70 was skipped or failed. Ownership of each file is now set explicitly.
 - **GitHub:** the scripts moved to github.com/Persisto60/debian-setup, so the download link is now permanent. The README has been updated.
 - **Speed:** section 99 no longer runs `chown -R` on the whole home folder, which could be slow on a large `/home`.
