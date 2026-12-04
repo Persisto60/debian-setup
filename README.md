@@ -51,6 +51,17 @@ The download line below never changes and always gets the latest version.
    The machine is detected from the BIOS product name. To force it: `sudo MACHINE=p7530 ./setup.sh`
    The script ends with "SETUP COMPLETE"; if not, the log shows where it stopped.
 4. Afterwards: `sudo smbpasswd -a pete`, check `/etc/samba/credentials-cifs`, reboot.
+5. SSH keys (same keys on every machine) - copy them from the Z640.
+   Never put them in this repo, it is public.
+   ```
+   scp -rp pete@192.168.0.20:.ssh/. ~/.ssh/
+   chmod 700 ~/.ssh
+   chmod 600 ~/.ssh/id_* ~/.ssh/config ~/.ssh/authorized_keys 2>/dev/null
+   chmod 644 ~/.ssh/*.pub ~/.ssh/known_hosts 2>/dev/null
+   ```
+   Test: `ssh pete@192.168.0.22` logs in without a password.
+   Don't copy `/etc/ssh/ssh_host_*` (each machine keeps its own identity).
+   On the Z640 itself: skip this step (it is the source).
 
 ## Dual boot (P7530, Z640) - install order matters
 
