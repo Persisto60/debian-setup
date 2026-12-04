@@ -2,6 +2,7 @@
 
 ## 2026-12-04
 
+- **Home Assistant shares (section 60):** the HA Samba add-on's `config`, `share`, `media` and `backup` shares are mounted at `/mnt/HA-*`. They use their own credentials file, `/etc/samba/credentials-ha`. Any CIFS share can now name its own credentials file, and shares with no server IP set are skipped.
 - **Local drives (section 50):** `HOME_UUID`, `MEDIA_UUID` and `PRIV_UUID` are replaced by a `LOCAL_MOUNTS` list that can hold any number of drives, ext4 or NTFS. Only the mount points listed are created. The P7530's list has the 1 TB NVMe on `/mnt/media` and `Win_Data_Shared` on `/mnt/Win_Data_Shared`, and there is no longer a local `/mnt/private` on it.
 - **Dual boot (section 20):** a new `DUAL_BOOT` setting, set to "yes" on the Z640 and P7530. When it's on, the script installs `os-prober` and sets `GRUB_DISABLE_OS_PROBER=false` so that GRUB lists Windows, and moves debian back to first place in the UEFI boot order.
 - **Flameshot (section 99):** added the full explanation of `--clipboard --accept-on-select` to the script. Flameshot is now reinstalled if section 70 was skipped or failed. Ownership of each file is now set explicitly.

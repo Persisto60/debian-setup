@@ -1,6 +1,6 @@
 # =================================================================
 # 60 - NETWORK: NetworkManager (laptops), dock MAC, CIFS client mounts
-# Version: 2026-12-03
+# Version: 2026-12-04
 # =================================================================
 
 # --- NetworkManager (USE_NETWORKMANAGER=yes) ----------------------
@@ -51,32 +51,44 @@ fi
 log "Setting up CIFS mounts..."
 apt install -y cifs-utils
 
-# /etc/samba only exists once Samba is installed (section 80) - create it
-mkdir -p "$(dirname "$CIFS_CREDENTIALS")"
-if [ ! -f "$CIFS_CREDENTIALS" ]; then
-    CIFS_PASS=""
+# Create a credentials file (mode 600) if missing; asks for the password
+# when run in a terminal. $1 = file, $2 = description for the prompt.
+make_credentials() {
+    local file="$1" what="$2" pass=""
+    [ -f "$file" ] && return 0
+    # /etc/samba only exists once Samba is installed (section 80)
+    mkdir -p "$(dirname "$file")"
     if [ -t 0 ]; then
-        read -r -s -p "Samba password for '$TARGET_USER' on the other machines (Enter to skip): " CIFS_PASS
+        read -r -s -p "Samba password for '$TARGET_USER' on $what (Enter to skip): " pass
         echo
     fi
-    umask 077
-    printf 'username=%s\npassword=%s\n' "$TARGET_USER" "${CIFS_PASS:-CHANGE_ME}" > "$CIFS_CREDENTIALS"
-    umask 022
-    chmod 600 "$CIFS_CREDENTIALS"
-    [ -z "$CIFS_PASS" ] && warn "Edit $CIFS_CREDENTIALS and set the Samba password (sudo micro $CIFS_CREDENTIALS)."
-    unset CIFS_PASS
-fi
+    ( umask 077; printf 'username=%s\npassword=%s\n' "$TARGET_USER" "${pass:-CHANGE_ME}" > "$file" )
+    chmod 600 "$file"
+    if [ -z "$pass" ]; then
+        warn "Edit $file and set the password for $what (sudo micro $file)."
+    fi
+}
 
 for entry in "${CIFS_SHARES[@]}"; do
-    IFS='|' read -r srv share mnt <<< "$entry"
+    IFS='|' read -r srv share mnt cred <<< "$entry"
+    cred="${cred:-$CIFS_CREDENTIALS}"
+    if [ -z "$srv" ]; then
+        log "  skipping $share -> $mnt (no server address set in config/common.conf)"
+        continue
+    fi
     # Don't mount our own shares
     if [ "$srv" = "$LAN_IP" ] || ip -4 addr | grep -q "inet $srv/"; then
         log "  skipping //$srv/$share (this machine)"
         continue
     fi
+    if [ "$cred" = "$CIFS_CREDENTIALS" ]; then
+        make_credentials "$cred" "the Z640/Z420"
+    else
+        make_credentials "$cred" "$srv (${cred##*/})"
+    fi
     mkdir -p "$mnt"
     if ! grep -q "[[:space:]]${mnt}[[:space:]]" /etc/fstab; then
-        echo "//$srv/$share $mnt cifs credentials=$CIFS_CREDENTIALS,uid=$TARGET_UID,gid=$TARGET_GID,iocharset=utf8,noauto,x-systemd.automount,x-systemd.idle-timeout=600,x-systemd.mount-timeout=15,_netdev,nofail 0 0" >> /etc/fstab
+        echo "//$srv/$share $mnt cifs credentials=$cred,uid=$TARGET_UID,gid=$TARGET_GID,iocharset=utf8,noauto,x-systemd.automount,x-systemd.idle-timeout=600,x-systemd.mount-timeout=15,_netdev,nofail 0 0" >> /etc/fstab
         log "  added //$srv/$share -> $mnt"
     fi
 done
