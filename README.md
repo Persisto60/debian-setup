@@ -52,6 +52,33 @@ The download line below never changes and always gets the latest version.
    The script ends with "SETUP COMPLETE"; if not, the log shows where it stopped.
 4. Afterwards: `sudo smbpasswd -a pete`, check `/etc/samba/credentials-cifs`, reboot.
 
+## Dual boot (P7530, Z640) - install order matters
+
+Lesson from the P7530, 2026-12-04: Windows was installed first and put its
+boot files on the *Debian* EFI partition on the other disk; reinstalling
+Debian then wiped them (Windows itself stayed intact).
+
+- Windows' disk must have **its own EFI partition**. Check in Debian:
+  `lsblk -o NAME,SIZE,FSTYPE,PARTTYPENAME` - the Windows disk should show an
+  "EFI System" partition.
+- If it's missing, repair from the Windows USB (Repair your computer ->
+  Troubleshoot -> Command Prompt):
+  ```
+  diskpart
+  list disk  /  select disk N  /  list volume  /  select volume <Win_Data>
+  shrink desired=300
+  create partition efi size=260
+  format quick fs=fat32 label="EFI"
+  assign letter=S
+  exit
+  bcdboot D:\Windows /s S: /f UEFI      (D: = WIn_Sys's letter in repair mode)
+  ```
+- Reinstalling Windows later: it will reuse its own EFI partition.
+- Reinstalling Debian: choose manual partitioning on the NVMe only; never
+  touch the Windows disk. Section 20 (DUAL_BOOT=yes) then adds Windows to
+  GRUB and puts debian first in the UEFI boot order.
+- On Windows: RealTimeIsUniversal=1 (registry) and Fast Startup off.
+
 ## Re-running one section
 
 ```
