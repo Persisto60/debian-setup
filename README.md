@@ -103,7 +103,7 @@ Every section can be run again safely.
 ## Before first use – check
 
 - `config/common.conf` → the CIFS mount point names (`/mnt/Z640-1-Shared` …) should match what you use today.
-- `machines/z640.conf` → MEDIA_UUID / PRIV_UUID once the drives are in.
+- `machines/*.conf` → LOCAL_MOUNTS: extra local drives (UUIDs from `lsblk -f`).
 - `machines/m4800.conf` → LAN_IP if it has a Freebox lease.
 - Windows (dual-boot machines): registry `RealTimeIsUniversal` = 1 (DWORD) in
   `HKLM\SYSTEM\CurrentControlSet\Control\TimeZoneInformation`.
